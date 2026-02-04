@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý Sinh Viên</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 6px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        /* THÔNG TIN NHÓM */
+        .group-info {
+            background: #e9f2ff;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .group-info p {
+            margin: 5px 0;
+            font-weight: bold;
+        }
+
+        form {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        form input {
+            padding: 8px;
+        }
+
+        form button {
+            grid-column: span 2;
+            padding: 10px;
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+
+        table th {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn {
+            padding: 5px 8px;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        .btn-edit {
+            background: #ffc107;
+        }
+
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Quản lý Sinh Viên</h1>
+
+    <!-- THÔNG TIN NHÓM -->
+    <div class="group-info">
+        <p>👥 Nhóm: Nhóm 2</p>
+        <p>⏱️ Ca: T4C3</p>
+        <p>👤 Thành Viên 1: Nguyễn Võ Anh Quốc</p>
+        <p>🆔 MSSV: DH52201324</p>
+        <p>🏫 Lớp: D22_TH04</p>
+
+        <p>👤 Thành Viên 2: Ngô Kiến Thanh</p>
+        <p>🆔 MSSV: DH52201448</p>
+        <p>🏫 Lớp: D22_TH04</p>
+    </div>
+
+    <!-- FORM -->
+    <form id="studentForm">
+        <input type="hidden" id="id">
+
+        <input type="text" id="fullName" placeholder="Họ và tên" required>
+        <input type="text" id="class" placeholder="Lớp" required>
+
+        <input type="text" id="address" placeholder="Địa chỉ">
+        <input type="number" id="year" placeholder="Năm sinh">
+
+        <input type="number" id="yearOfGraduate" placeholder="Năm tốt nghiệp">
+        <button type="submit">Lưu Sinh Viên</button>
+    </form>
+
+    <!-- TABLE -->
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Họ tên</th>
+            <th>Lớp</th>
+            <th>Địa chỉ</th>
+            <th>Năm sinh</th>
+            <th>Năm TN</th>
+            <th>Hành động</th>
+        </tr>
+        </thead>
+        <tbody id="studentTable"></tbody>
+    </table>
+
+</div>
+
+<script>
+    const API_URL = "https://6982f1fc9c3efeb892a3c976.mockapi.io/SinhVien";
+
+    const form = document.getElementById("studentForm");
+    const tableBody = document.getElementById("studentTable");
+
+    const inputId = document.getElementById("id");
+    const inputFullName = document.getElementById("fullName");
+    const inputClass = document.getElementById("class");
+    const inputAddress = document.getElementById("address");
+    const inputYear = document.getElementById("year");
+    const inputYearOfGraduate = document.getElementById("yearOfGraduate");
+
+    // READ
+    async function loadStudents() {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+
+        tableBody.innerHTML = "";
+        data.forEach(sv => {
+            tableBody.innerHTML += `
+                <tr>
+                    <td>${sv.id}</td>
+                    <td>${sv.fullName}</td>
+                    <td>${sv.class}</td>
+                    <td>${sv.address || ""}</td>
+                    <td>${sv.year}</td>
+                    <td>${sv.yearOfGraduate}</td>
+                    <td>
+                        <button class="btn btn-edit" onclick="editStudent(${sv.id})">Sửa</button>
+                        <button class="btn btn-delete" onclick="deleteStudent(${sv.id})">Xóa</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // CREATE + UPDATE
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const student = {
+            fullName: inputFullName.value,
+            class: inputClass.value,
+            address: inputAddress.value,
+            year: Number(inputYear.value),
+            yearOfGraduate: Number(inputYearOfGraduate.value)
+        };
+
+        if (inputId.value) {
+            await fetch(`${API_URL}/${inputId.value}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(student)
+            });
+        } else {
+            await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(student)
+            });
+        }
+
+        form.reset();
+        inputId.value = "";
+        loadStudents();
+    });
+
+    // EDIT
+    async function editStudent(id) {
+        const res = await fetch(`${API_URL}/${id}`);
+        const sv = await res.json();
+
+        inputId.value = sv.id;
+        inputFullName.value = sv.fullName;
+        inputClass.value = sv.class;
+        inputAddress.value = sv.address;
+        inputYear.value = sv.year;
+        inputYearOfGraduate.value = sv.yearOfGraduate;
+    }
+
+    // DELETE
+    async function deleteStudent(id) {
+        if (confirm("Bạn có chắc muốn xóa?")) {
+            await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+            loadStudents();
+        }
+    }
+
+    loadStudents();
+</script>
+
+</body>
+</html>
